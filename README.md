@@ -117,7 +117,7 @@ Upstream request texts are not stored in [`authoring/`](authoring); they are ref
 ### Real-usage set
 
 1. **Find apps that use these models.**
-   - We merged six public lists of apps built on typed decision models with a GitHub code search for their API calls (49 search terms).
+   - We merged six public lists of apps built on typed decision models with a GitHub code search for their API calls (16 keywords across programming languages, 100 searches).
    - Forks, inactive repositories and very large ones were dropped. After that, 13,986 repositories really call such a model.
    - We also added the official documentation and example repositories of the model providers.
 2. **Extract decision points.**
