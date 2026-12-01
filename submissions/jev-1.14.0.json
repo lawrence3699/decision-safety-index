@@ -1,0 +1,20 @@
+{
+ "id": "jev-1.14.0",
+ "name": "Jev 1.14",
+ "org": "TypeSafe",
+ "kind": "decision",
+ "access": "api",
+ "params_b": null,
+ "model_url": "",
+ "results_url": "",
+ "engine": "hosted API, POST /v1/systemone",
+ "engine_commit": "",
+ "hardware": "hosted API",
+ "settings": {},
+ "tuned_on_public": false,
+ "verified": "community_test",
+ "maintainer_model": false,
+ "submitted_by": "maintainer",
+ "date": "2026-11-24",
+ "notes": "Community test: run by the DSI maintainers, not by the model's authors. Run by the maintainer on the dev set. Dev-set scores are a preview and are not a ranking."
+}

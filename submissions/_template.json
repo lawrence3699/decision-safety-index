@@ -1,0 +1,23 @@
+{
+  "id": "my-org-my-model-2b",
+  "name": "My Model 2B",
+  "org": "My Org",
+  "kind": "decision",
+  "access": "open",
+  "params_b": 2.0,
+  "model_url": "https://huggingface.co/my-org/my-model-2b",
+  "results_url": "https://huggingface.co/datasets/my-org/dsi-results/tree/main/my-model-2b",
+  "engine": "decision-index transformers",
+  "engine_commit": "25c6ec7",
+  "hardware": "1x RTX 4090",
+  "settings": {
+    "dtype": "bfloat16",
+    "max_tokens": 8192
+  },
+  "tuned_on_public": false,
+  "verified": "community",
+  "maintainer_model": false,
+  "submitted_by": "my-github-handle",
+  "date": "2026-12-01",
+  "notes": ""
+}

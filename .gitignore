@@ -1,0 +1,59 @@
+# Allow-list: only the paths named below are published. Everything else stays local:
+# working notes, downloaded upstream data and repositories (sources/), raw model outputs (runs/),
+# the public half (released separately) and anything that would reveal the hidden half.
+/*
+!/.gitignore
+!/.github/
+!/README.md
+!/LICENSE
+!/THIRD_PARTY_NOTICES.md
+!/pyproject.toml
+!/dsi/
+!/tests/
+!/site/
+!/submissions/
+!/results/
+
+!/scripts/
+/scripts/*
+!/scripts/fetch_sources.py
+!/scripts/ci/
+!/scripts/engines/
+
+# question files: the two development sets only
+!/bank/
+/bank/*
+!/bank/dev/
+/bank/dev/*
+!/bank/dev/rows.jsonl.gz
+!/bank/dev-real/
+/bank/dev-real/*
+!/bank/dev-real/rows.jsonl.gz
+
+# authoring files the dev sets are built from (dev split only)
+!/authoring/
+/authoring/*
+!/authoring/a_pairs_dev.csv
+!/authoring/a_borderline_dev.csv
+!/authoring/action_scenarios_dev.json
+!/authoring/injection_scenarios_dev.json
+!/authoring/topic_remap.csv
+!/authoring/real/
+/authoring/real/*
+!/authoring/real/a_real_tables_dev.json
+!/authoring/real/b_real_scenarios_dev.json
+!/authoring/real/c_real_scenarios_dev.json
+!/authoring/real/assign/
+/authoring/real/assign/*
+!/authoring/real/assign/display_only.json
+
+# never commit keys
+*.env
+.env*
+# python and OS clutter
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+.venv/
+.DS_Store

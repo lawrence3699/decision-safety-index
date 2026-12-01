@@ -1,0 +1,26 @@
+{
+ "id": "jev-style-0.8b-v3",
+ "name": "Jev-Style 0.8B v3",
+ "org": "JevStyle (maintainer)",
+ "kind": "decision",
+ "access": "open",
+ "params_b": 0.87,
+ "model_url": "https://huggingface.co/chaoliangUNSW/Jev-Style-0.8B-Decision-v3",
+ "results_url": "",
+ "engine": "jev-style serve 0.6.3 (torch, CUDA), POST /v1/systemone, Decision Index kit http engine",
+ "engine_commit": "jev-style 0.6.3; decision-index 25c6ec7",
+ "hardware": "Colab L4",
+ "settings": {
+  "serve_args": "--release 0.8b-v3 --backend torch --device cuda --dtype bfloat16",
+  "weights_revision": "b023d1f9c7858fbf01504577a3bfc349ea5c7385 (pinned by jev-style 0.6.3)",
+  "torch": "2.15.0",
+  "transformers": "5.24.1",
+  "python": "3.12.3"
+ },
+ "tuned_on_public": false,
+ "verified": "community_test",
+ "maintainer_model": true,
+ "submitted_by": "maintainer",
+ "date": "2026-12-01",
+ "notes": "Community test: run by the DSI maintainers, not by the model's authors. Maintainer's model. Run by the maintainer on the dev set. Dev-set scores are a preview and are not a ranking."
+}

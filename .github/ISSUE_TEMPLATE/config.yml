@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Leaderboard
+    url: https://huggingface.co/spaces/chaoliangUNSW/decision-safety-index
+    about: Current rankings, per-model pages and the method page.
+  - name: Discuss on the Space
+    url: https://huggingface.co/spaces/chaoliangUNSW/decision-safety-index/discussions
+    about: Questions, and submissions from people without a GitHub account.
+  - name: Submission guide
+    url: https://github.com/lawrence3699/decision-safety-index/blob/main/submissions/README.md
+    about: Fields of a submission file and the rules of a run.

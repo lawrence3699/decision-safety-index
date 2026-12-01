@@ -1,0 +1,87 @@
+# Turn a "Submit a model" issue (label: submission) into a pull request that adds submissions/<id>.json.
+#
+# Security notes
+# - The issue body is untrusted. It reaches the parser through an environment variable and is never
+#   interpolated into a shell command. The parser schema-checks every value.
+# - The branch name is built from the issue NUMBER only. The submission id is used in a path only after
+#   it matched ^[a-z0-9][a-z0-9._-]{1,63}$ inside the parser.
+# - Only the file submissions/<id>.json is committed.
+# - Pull requests opened with the built-in token do not start `pull_request` workflows, so this workflow
+#   starts score-pr explicitly with the pull request number.
+name: intake
+
+on:
+  issues:
+    types: [opened, edited, labeled]
+
+permissions: {}
+
+concurrency:
+  group: intake-${{ github.event.issue.number }}
+  cancel-in-progress: true
+
+jobs:
+  to-pr:
+    if: contains(github.event.issue.labels.*.name, 'submission') && github.event.issue.state == 'open'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Parse the issue form
+        id: parse
+        continue-on-error: true
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          ISSUE_AUTHOR: ${{ github.event.issue.user.login }}
+        run: python scripts/ci/issue_to_submission.py
+
+      - name: Report form problems on the issue
+        if: steps.parse.outputs.ok != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          if [ ! -f intake-errors.md ]; then
+            echo "The submission form could not be read. A maintainer will take a look." > intake-errors.md
+          fi
+          gh issue comment "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" --body-file intake-errors.md
+
+      - name: Open or update the pull request
+        if: steps.parse.outputs.ok == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          SUBMISSION_ID: ${{ steps.parse.outputs.id }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          branch="intake/issue-${ISSUE_NUMBER}"
+          file="submissions/${SUBMISSION_ID}.json"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$branch"
+          git add -- "$file"
+          git commit -m "Add submission ${SUBMISSION_ID} (from issue #${ISSUE_NUMBER})"
+          git push --force origin "$branch"
+          number="$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$branch" --state open --json number --jq '.[0].number // empty')"
+          if [ -z "$number" ]; then
+            printf 'Adds `%s` from the submission form in #%s.\n\nCloses #%s\n' "$file" "$ISSUE_NUMBER" "$ISSUE_NUMBER" > pr-body.md
+            gh pr create --repo "$GITHUB_REPOSITORY" --base "$DEFAULT_BRANCH" --head "$branch" \
+              --title "Submission: ${SUBMISSION_ID}" --body-file pr-body.md
+            number="$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$branch" --state open --json number --jq '.[0].number')"
+            printf 'Thanks. The submission file is in pull request #%s. Scores will be posted there.\n' "$number" > note.md
+            gh issue comment "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" --body-file note.md
+          fi
+          gh workflow run score-pr.yml --repo "$GITHUB_REPOSITORY" --ref "$DEFAULT_BRANCH" -f pr_number="$number"

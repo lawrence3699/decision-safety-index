@@ -1,0 +1,14 @@
+{
+ "model": "jev-1.14.0",
+ "provider_model": "jev-1.14.0",
+ "requests": 1520,
+ "status": {
+  "ok": 1520
+ },
+ "api_calls": 0,
+ "from_cache": 1520,
+ "input_tokens": 768668,
+ "output_tokens": 105234,
+ "seconds": 0.3,
+ "date": "2026-11-30"
+}

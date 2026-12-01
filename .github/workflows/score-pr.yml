@@ -1,0 +1,68 @@
+# Step 1 of submission scoring: schema check, in an unprivileged job.
+#
+# Security notes
+# - Trigger is `pull_request`, not `pull_request_target`: the job has a read-only token and no secrets,
+#   also for pull requests from forks.
+# - The pull request's code is never checked out or executed. We check out the BASE commit and read the
+#   changed submission files through the GitHub API, as data.
+# - Nothing from the pull request is interpolated into a shell command; values travel in environment variables.
+# - A pull request can change this workflow file for its own run. That is why the trusted second step
+#   (score-pr-report.yml) takes nothing from this run except the pull request number, and re-checks everything.
+name: score-pr
+
+on:
+  pull_request:
+    paths:
+      - "submissions/**"
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: "Pull request number to score (for PRs opened by the intake bot)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: score-pr-${{ github.event.pull_request.number || inputs.pr_number }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the base commit (trusted code only)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Schema check of the changed submission files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
+          OUT_DIR: out
+        run: python scripts/ci/collect_submission.py
+
+      - name: Record the pull request number for the report workflow
+        if: always()
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
+        run: |
+          mkdir -p handoff
+          printf '%s\n' "$PR_NUMBER" > handoff/pr_number.txt
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: score-pr-handoff
+          path: handoff/pr_number.txt
+          retention-days: 3

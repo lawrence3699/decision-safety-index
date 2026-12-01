@@ -1,0 +1,86 @@
+name: Request a run
+description: Ask the maintainers to run your model, on the public half or for a Verified entry on the hidden half.
+title: "Run request: <model name>"
+labels: ["run-request"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Runs are done as time and compute allow; there is no guaranteed turnaround.
+        **Never paste an API key into this issue.** If the model needs a key, say so and a maintainer will contact you.
+        A Verified run sends the hidden items to the model. For hosted APIs, tell us below whether requests are logged or used for training.
+  - type: input
+    id: name
+    attributes:
+      label: Model name
+    validations:
+      required: true
+  - type: input
+    id: org
+    attributes:
+      label: Organisation or author
+    validations:
+      required: true
+  - type: dropdown
+    id: what
+    attributes:
+      label: What do you need?
+      options:
+        - A Verified run on the hidden half (I already submitted public-half results)
+        - A run on the public half (I cannot run it myself)
+        - Both
+    validations:
+      required: true
+  - type: dropdown
+    id: access
+    attributes:
+      label: How can the model be run?
+      options:
+        - Open weights with public inference code
+        - Hosted API that speaks POST /v1/systemone
+        - Hosted API with another wire format
+    validations:
+      required: true
+  - type: input
+    id: model_url
+    attributes:
+      label: Model URL
+      description: Weights, repository or API documentation.
+    validations:
+      required: true
+  - type: textarea
+    id: how
+    attributes:
+      label: How to run it
+      description: "Exact command or engine: decision-index engine name and options, inference repository and commit, required hardware, context limit, any declared capacity limits."
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: size
+    attributes:
+      label: Parameters and memory
+      placeholder: 4B parameters, fits in 24 GB at bfloat16
+    validations:
+      required: false
+  - type: textarea
+    id: logging
+    attributes:
+      label: Data handling (hosted APIs)
+      description: Are requests logged, retained or used for training? Can logging be turned off for this run?
+    validations:
+      required: false
+  - type: input
+    id: existing
+    attributes:
+      label: Existing submission
+      description: Link to your submission pull request or leaderboard row, if there is one.
+    validations:
+      required: false
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Confirmation
+      options:
+        - label: I understand that only aggregate scores from the hidden half are published, and that per-item results are not returned.
+          required: true

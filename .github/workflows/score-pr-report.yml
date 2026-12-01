@@ -1,0 +1,118 @@
+# Step 2 of submission scoring: download the author's results, re-score, comment on the PR.
+#
+# Security notes
+# - Trigger is `workflow_run`, so this file and every script it runs come from the default branch.
+#   No code from the pull request is checked out or executed.
+# - The only thing taken from the unprivileged run is the pull request number, read as digits only and
+#   cross-checked against the commit that triggered that run.
+# - The job that scores holds the Hugging Face token and no GitHub write access. The job that comments
+#   holds GitHub write access and no Hugging Face token, and only posts text produced by the scoring job.
+# - Submission files and downloaded results are parsed as JSON data. Downloads are limited to
+#   huggingface.co hosts and to a maximum size.
+name: score-pr-report
+
+on:
+  workflow_run:
+    workflows: ["score-pr"]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  score:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    outputs:
+      pr_number: ${{ steps.pr.outputs.number }}
+      head_sha: ${{ steps.pr.outputs.head_sha }}
+    steps:
+      - name: Check out the default branch (trusted code)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download the hand-off (pull request number only)
+        uses: actions/download-artifact@v4
+        with:
+          name: score-pr-handoff
+          path: handoff
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+
+      - name: Resolve and verify the pull request
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_EVENT: ${{ github.event.workflow_run.event }}
+          RUN_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: python scripts/ci/resolve_pr.py
+
+      - name: Collect the submission files again, in the trusted context
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+          OUT_DIR: out
+        run: python scripts/ci/collect_submission.py || true
+
+      - name: Download results and re-score
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          ROWS_REPO: chaoliangUNSW/decision-safety-index
+          ROWS_PATH: public/rows.jsonl.gz
+          IN_DIR: out
+          OUT_DIR: out
+        run: python scripts/ci/score_submission.py
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: score-report
+          path: |
+            out/report.md
+            out/result.json
+          retention-days: 14
+
+  comment:
+    needs: score
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+      statuses: write
+    steps:
+      - name: Check out the default branch (trusted code)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: score-report
+          path: out
+
+      - name: Comment on the pull request and set the commit status
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ needs.score.outputs.pr_number }}
+          HEAD_SHA: ${{ needs.score.outputs.head_sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          OUT_DIR: out
+        run: python scripts/ci/post_report.py

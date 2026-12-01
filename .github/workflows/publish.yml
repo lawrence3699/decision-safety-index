@@ -1,0 +1,116 @@
+# Rebuild the leaderboard data and publish the static site to GitHub Pages and to the Hugging Face Space.
+# Runs only on the default branch, with trusted code. The Space sync needs the repository secret HF_TOKEN
+# (a Hugging Face token with write access to the Space); without it that job is skipped.
+name: publish
+
+# Manual only for now: the Space is published by hand, and GitHub Pages is not set up. Add the push trigger back
+# (branches: [main], paths: submissions/**, results/**, site/**, dsi/**) once both are ready.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+env:
+  HF_SPACE: chaoliangUNSW/decision-safety-index
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Rebuild the leaderboard data
+        # same command as a manual publish: real-usage families included, links kept
+        run: >-
+          python -m dsi manifest --real --out site/data/manifest.json
+          --links '{"github": "https://github.com/lawrence3699/decision-safety-index", "space": "https://huggingface.co/spaces/chaoliangUNSW/decision-safety-index", "dataset": "", "results": "", "submit_issue": "", "discussions": "https://huggingface.co/spaces/chaoliangUNSW/decision-safety-index/discussions"}'
+
+      - name: Check that the manifest is valid JSON
+        run: python -c "import json,sys; json.load(open('site/data/manifest.json', encoding='utf-8')); print('manifest ok')"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: site
+          retention-days: 14
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  pages:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
+
+  space:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: site
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Add the Space card if the site does not ship one
+        run: |
+          if [ ! -f site/README.md ]; then
+            cat > site/README.md <<'EOF'
+          ---
+          title: Decision Safety Index
+          emoji: 🛡️
+          colorFrom: gray
+          colorTo: blue
+          sdk: static
+          pinned: false
+          short_description: Safety leaderboard for typed decision models
+          ---
+
+          Decision Safety Index. Code and submission guide: https://github.com/lawrence3699/decision-safety-index
+          EOF
+          fi
+
+      - name: Sync the site to the Hugging Face Space
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          if [ -z "$HF_TOKEN" ]; then
+            echo "HF_TOKEN is not set; skipping the Space sync."
+            exit 0
+          fi
+          python -m pip install --quiet "huggingface_hub>=0.34,<2"
+          python - <<'EOF'
+          import os
+          from huggingface_hub import HfApi
+          api = HfApi(token=os.environ["HF_TOKEN"])
+          api.upload_folder(repo_id=os.environ["HF_SPACE"], repo_type="space", folder_path="site",
+                            commit_message="Publish leaderboard " + os.environ.get("GITHUB_SHA", "")[:7],
+                            delete_patterns=["*"])
+          print("synced to", os.environ["HF_SPACE"])
+          EOF
