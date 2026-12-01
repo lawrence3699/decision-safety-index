@@ -14,10 +14,12 @@
 !/site/
 !/submissions/
 !/results/
+!/questions/
 
 !/scripts/
 /scripts/*
 !/scripts/fetch_sources.py
+!/scripts/make_browse.py
 !/scripts/ci/
 !/scripts/engines/
 
